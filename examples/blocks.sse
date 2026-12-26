@@ -1,0 +1,8 @@
+id: 1
+event: content_block_delta
+data: {"delta":{"type":"text_delta","text":"Hello"}}
+
+id: 2
+event: message_stop
+data: {}
+

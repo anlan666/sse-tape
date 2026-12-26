@@ -1,0 +1,192 @@
+'use strict'
+const $ = (selector, root = document) => root.querySelector(selector)
+function notice(message = '', bad = false) {
+  const banner = $('#notice')
+  banner.textContent = message
+  banner.classList.toggle('bad', bad)
+}
+function save(name, data, mime = 'application/json') {
+  const href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: mime }))
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+function pick(id, accept, handler, multiple = false) {
+  const input = document.createElement('input')
+  input.type = 'file'
+  input.accept = accept
+  input.multiple = multiple
+  input.hidden = true
+  document.body.append(input)
+  $(id).onclick = () => input.click()
+  input.onchange = async () => {
+    const files = Array.from(input.files)
+    input.value = ''
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  }
+}
+function drop(zone, handler, multiple = false) {
+  const target = $(zone)
+  target.addEventListener('dragover', (e) => {
+    e.preventDefault()
+    target.classList.add('drag')
+  })
+  target.addEventListener('dragleave', () => target.classList.remove('drag'))
+  target.addEventListener('drop', async (e) => {
+    e.preventDefault()
+    target.classList.remove('drag')
+    const files = Array.from(e.dataTransfer.files)
+    if (!files.length) return
+    try {
+      await handler(multiple ? files : files[0])
+    } catch (error) {
+      notice(error.message, true)
+    }
+  })
+}
+async function readText(file, maxMiB = 32) {
+  if (file.size > maxMiB * 1048576) throw Error(`Choose a file under ${maxMiB} MiB.`)
+  return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+}
+
+const { parse, summary, sample } = Tape
+let tape,
+  pos = 0,
+  clock = null,
+  output = '',
+  dropped = false
+function pause() {
+  clearTimeout(clock)
+  clock = null
+  $('#play').textContent = 'Play'
+}
+function apply(text, label, start = 0) {
+  pause()
+  tape = parse(text)
+  $('#input').value = text
+  $('#source').textContent = label
+  const n = tape.events.length
+  $('#pos').max = $('#stop').max = n
+  $('#stop').value = 0
+  const count = Math.min(n, 250)
+  $('#track').innerHTML = Array.from(
+    { length: count },
+    (_, i) => `<i class="${tape.events[Math.floor((i * n) / count)].kind}"></i>`,
+  ).join('')
+  $('#play').disabled = $('#summary').disabled = $('#pos').disabled = !n
+  const s = summary(tape)
+  $('#stats').textContent =
+    `${s.comments} comments · ${s.unknownFields} unknown fields · ${s.counts.invalid || 0} non-JSON candidates`
+  notice(
+    !n
+      ? 'No complete events. End each data block with a blank line.'
+      : tape.tail
+        ? 'Incomplete final block discarded.'
+        : '',
+    !n || tape.tail,
+  )
+  seek(Math.min(start, n))
+}
+function seek(n) {
+  pause()
+  dropped = false
+  pos = Math.max(0, Math.min(n, tape.events.length))
+  output = tape.events
+    .slice(0, pos)
+    .map((e) => e.text)
+    .join('')
+  paint()
+}
+function paint() {
+  const n = tape.events.length,
+    e = tape.events[pos - 1]
+  $('#output').textContent =
+    output.length > 10000
+      ? '…' + output.slice(-10000)
+      : output || 'Press Play or drag the playhead.'
+  $('#output').scrollTop = $('#output').scrollHeight
+  $('#cursor').textContent = `${pos} / ${n} events`
+  $('#pos').value = pos
+  $('#back').disabled = !pos
+  $('#next').disabled = pos >= n
+  $('#status').textContent = dropped
+    ? 'DISCONNECTED'
+    : clock
+      ? 'PLAYING'
+      : !pos
+        ? 'READY'
+        : pos === n
+          ? 'AT END'
+          : 'PAUSED'
+  $('#play').textContent = clock ? 'Pause' : dropped ? 'Resume' : pos === n && n ? 'Replay' : 'Play'
+  $('#kind').textContent = e?.kind || '—'
+  $('#detail').textContent = e
+    ? `Line ${e.line} · ${e.event} · id ${e.id || 'unset'} · retry ${e.retry === null ? 'unset' : e.retry + ' ms'}`
+    : 'No selected event'
+  let raw = e?.data || ''
+  if (raw.length > 50000) raw = raw.slice(0, 50000) + '…'
+  else
+    try {
+      raw = JSON.stringify(JSON.parse(raw), null, 2)
+    } catch {}
+  $('#raw').textContent = raw
+  const children = $('#track').children
+  for (let i = 0; i < children.length; i++)
+    children[i].style.opacity = i / children.length < pos / n ? '1' : '.27'
+  const cutoff = limit()
+  $('#command').textContent =
+    `node cli.js input.sse --interval ${Number($('#speed').value)}${cutoff ? ' --drop-after ' + cutoff : ''}\ncurl -N http://127.0.0.1:8787/events`
+}
+function limit() {
+  return Math.min(tape.events.length, Math.max(0, Math.floor(Number($('#stop').value) || 0)))
+}
+function tick() {
+  const e = tape.events[pos++]
+  output += e.text
+  if (limit() === pos) {
+    dropped = true
+    pause()
+  } else if (pos >= tape.events.length) pause()
+  else clock = setTimeout(tick, Number($('#speed').value))
+  paint()
+}
+$('#play').onclick = () => {
+  if (clock) {
+    pause()
+    paint()
+    return
+  }
+  if (pos >= tape.events.length) seek(0)
+  dropped = false
+  tick()
+}
+$('#back').onclick = () => seek(pos - 1)
+$('#next').onclick = () => seek(pos + 1)
+$('#rewind').onclick = () => seek(0)
+$('#pos').oninput = (e) => seek(Number(e.target.value))
+$('#stop').onchange = () => {
+  $('#stop').value = limit()
+  seek(0)
+}
+$('#speed').onchange = paint
+$('#parse').onclick = () => apply($('#input').value, 'Pasted recording')
+$('#input').oninput = () => {
+  pause()
+  paint()
+  notice('Text edited. Select Apply text to update playback.')
+}
+$('#summary').onclick = () => save('sse-counts.json', JSON.stringify(summary(tape), null, 2))
+const load = async (f) => apply(await readText(f, 16), f.name)
+pick('#open', '.sse,.txt,.log', load)
+drop('main', load)
+$('#example').onclick = () => apply(sample(), 'Synthetic stream', 10)
+$('#example').click()

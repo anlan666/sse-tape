@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self' blob: data:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>SSE Tape · Replay the stream</title>
+    <meta
+      name="description"
+      content="Replay saved server-sent events in a browser or a local Node server. Scrub through LLM streams and simulate dropped connections."
+    />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="row">
+        <svg viewBox="0 0 32 32" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <rect width="32" height="32" rx="7" fill="#fd7356" />
+          <path d="M6 7h3v18H6zM12 7l15 9-15 9z" fill="#101617" /></svg
+        ><strong>SSE Tape</strong>
+      </div>
+      <nav class="row">
+        <span class="muted">Local processing · No uploads</span>
+        <a
+          class="btn"
+          href="https://github.com/anlan666/sse-tape/blob/main/README.zh-CN.md"
+          target="_blank"
+          rel="noopener"
+          >中文指南</a
+        >
+        <a class="btn" href="https://github.com/anlan666/sse-tape" target="_blank" rel="noopener"
+          >GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <noscript>Enable JavaScript to process files in this tab.</noscript>
+      <div class="bar intro">
+        <div>
+          <h1>Debug the stream, frame by frame.</h1>
+          <p>Scrub through saved SSE events or simulate the moment a response drops.</p>
+        </div>
+        <div class="row">
+          <button id="example">Example</button><button id="open" class="primary">Open .sse</button>
+        </div>
+      </div>
+      <p id="notice" role="status" aria-live="polite"></p>
+      <div class="stack">
+        <section class="panel stack deck">
+          <div class="bar">
+            <div class="row">
+              <span class="pill" id="status">READY</span><span class="mono" id="cursor"></span>
+            </div>
+            <span class="muted" id="source">Synthetic stream</span>
+          </div>
+          <div id="output" aria-label="Reconstructed text"></div>
+          <div>
+            <div id="track" aria-label="Event types"></div>
+            <input id="pos" aria-label="Scrub events" type="range" min="0" value="0" />
+          </div>
+          <div class="bar">
+            <div class="row">
+              <button id="back" aria-label="Previous event">◀</button
+              ><button class="primary" id="play">Play</button
+              ><button id="next" aria-label="Next event">▶</button
+              ><button id="rewind">Reset</button>
+            </div>
+            <div class="row">
+              <label
+                >Interval
+                <select id="speed">
+                  <option value="600">600 ms</option>
+                  <option value="250" selected>250 ms</option>
+                  <option value="80">80 ms</option>
+                  <option value="16">16 ms</option>
+                </select></label
+              >
+              <label>Drop after <input type="number" min="0" id="stop" value="0" step="1" /></label>
+            </div>
+          </div>
+        </section>
+        <div class="grid columns">
+          <section class="panel stack">
+            <div class="bar">
+              <h2>Event inspector</h2>
+              <span id="kind" class="pill"></span>
+            </div>
+            <small id="detail"></small>
+            <pre id="raw"></pre>
+            <div class="bar">
+              <small id="stats"></small><button id="summary">Save counts</button>
+            </div>
+            <details>
+              <summary>Test a local client</summary>
+              <p class="muted">
+                In a checkout, save your recording as input.sse. Run the following command in a
+                terminal. It serves the entire recording to loopback clients. Use synthetic data.
+              </p>
+              <pre id="command"></pre>
+            </details>
+          </section>
+          <section class="panel stack">
+            <div class="bar">
+              <h2>Recording</h2>
+              <button id="parse">Apply text</button>
+            </div>
+            <textarea
+              id="input"
+              rows="11"
+              spellcheck="false"
+              aria-label="Raw SSE recording"
+            ></textarea
+            ><small
+              >Finish each event with a blank line. Pasted content stays in this tab. Set drop to
+              zero to disable interruption.</small
+            >
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <span>SSE Tape · MIT · No telemetry</span>
+      <div class="row">
+        <a href="https://github.com/anlan666/sse-tape#readme" target="_blank" rel="noopener"
+          >Documentation</a
+        ><a href="https://github.com/anlan666/sse-tape/issues" target="_blank" rel="noopener"
+          >Report an issue</a
+        >
+      </div>
+    </footer>
+    <script src="core.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

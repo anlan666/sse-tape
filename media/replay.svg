@@ -1,0 +1,17 @@
+<svg viewBox="0 0 1000 344" width="1000" height="344" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Disconnect after event ten, then resume without replaying the first sentence">
+ <rect width="1000" height="344" rx="20" fill="#17171f"/>
+ <g font-family="ui-monospace,monospace" fill="#faf9f7">
+ <text x="40" y="50" fill="#ff876b" font-size="18" font-weight="bold">SSE TAPE   /   NETWORK REHEARSAL</text>
+ <text x="961" y="50" font-size="16" text-anchor="end">20 EVENTS · 250 ms</text>
+ <text x="40" y="118" font-size="29">On a rainy morning, the build went green.</text>
+ <text x="40" y="161" font-size="24" fill="#99e8c3">Next, test the reconnect path.</text>
+ <path d="M40 225h460" stroke-dasharray="40 6" stroke="#fd8065" stroke-width="31"/>
+ <path d="M506 225h368" stroke-dasharray="40 6" stroke="#99e8c3" stroke-width="31"/>
+ <path d="M874 225h40" stroke="#b39cff" stroke-width="31"/><path d="M920 225h40" stroke="#7ab4fa" stroke-width="31"/>
+ <path d="M500 190v66" stroke="#fff" stroke-width="3"/>
+ <text x="40" y="285" font-size="18" fill="#fd8065">Drop after 10</text>
+ <text x="507" y="285" font-size="18" fill="#99e8c3">Resume with Last-Event-ID 10</text>
+ <text x="40" y="315" font-size="15" fill="#d0d0d8">examples/chat.sse</text>
+ <text x="960" y="315" font-size="15" text-anchor="end" fill="#d0d0d8">18 text deltas · 1 usage · 1 end</text>
+ </g>
+</svg>

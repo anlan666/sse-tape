@@ -1,0 +1,27 @@
+{
+  "name": "@anlan666/sse-tape",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Replay saved server-sent events in a browser or a local Node server. Scrub through LLM streams and simulate dropped connections.",
+  "license": "MIT",
+  "main": "docs/core.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": "github:anlan666/sse-tape",
+  "keywords": [
+    "sse",
+    "server-sent-events",
+    "streaming",
+    "llm",
+    "mock-server",
+    "developer-tools",
+    "nodejs"
+  ],
+  "bin": {
+    "sse-tape": "cli.js"
+  }
+}

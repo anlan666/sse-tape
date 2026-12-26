@@ -1,0 +1,62 @@
+: fixture generated locally
+
+id: 1
+data: {"choices":[{"index":0,"delta":{"content":"On"}}]}
+
+id: 2
+data: {"choices":[{"index":0,"delta":{"content":" a"}}]}
+
+id: 3
+data: {"choices":[{"index":0,"delta":{"content":" rainy"}}]}
+
+id: 4
+data: {"choices":[{"index":0,"delta":{"content":" morning"}}]}
+
+id: 5
+data: {"choices":[{"index":0,"delta":{"content":","}}]}
+
+id: 6
+data: {"choices":[{"index":0,"delta":{"content":" the"}}]}
+
+id: 7
+data: {"choices":[{"index":0,"delta":{"content":" build"}}]}
+
+id: 8
+data: {"choices":[{"index":0,"delta":{"content":" went"}}]}
+
+id: 9
+data: {"choices":[{"index":0,"delta":{"content":" green"}}]}
+
+id: 10
+data: {"choices":[{"index":0,"delta":{"content":"."}}]}
+
+id: 11
+data: {"choices":[{"index":0,"delta":{"content":"\n\n"}}]}
+
+id: 12
+data: {"choices":[{"index":0,"delta":{"content":"Next"}}]}
+
+id: 13
+data: {"choices":[{"index":0,"delta":{"content":","}}]}
+
+id: 14
+data: {"choices":[{"index":0,"delta":{"content":" test"}}]}
+
+id: 15
+data: {"choices":[{"index":0,"delta":{"content":" the"}}]}
+
+id: 16
+data: {"choices":[{"index":0,"delta":{"content":" reconnect"}}]}
+
+id: 17
+data: {"choices":[{"index":0,"delta":{"content":" path"}}]}
+
+id: 18
+data: {"choices":[{"index":0,"delta":{"content":"."}}]}
+
+id: 19
+data: {"choices":[],"usage":{"total_tokens":29}}
+
+id: 20
+data: [DONE]
+
