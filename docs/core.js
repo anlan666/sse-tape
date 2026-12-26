@@ -88,7 +88,47 @@ const Tape = (() => {
     for (const part of e.data.split('\n')) out.push('data: ' + part)
     return out.join('\n') + '\n\n'
   }
-  function summary(tape) {
+
+  // Last-Event-ID refers to the effective ID, including inherited IDs.
+  // Use one index in both the browser and the loopback server.
+  function indexIds(events) {
+    const byId = new Map()
+    events.forEach((e, i) => {
+      if (e.id) byId.set(e.id, byId.has(e.id) ? null : i)
+    })
+    return { byId, length: events.length }
+  }
+  function resumeAt(index, id) {
+    if (!id) return { kind: 'restart', start: 0 }
+    if (!index.byId.has(id)) return { kind: 'unknown' }
+    const position = index.byId.get(id)
+    if (position === null) return { kind: 'ambiguous' }
+    const start = position + 1
+    return { kind: start === index.length ? 'finished' : 'next', start }
+  }
+  // Transport limits are client-specific. Flag non-portable header values
+  // separately from IDs that are ambiguous even with lossless transport.
+  function checkpoint(index, id) {
+    const result = resumeAt(index, id)
+    if (result.start > 0 && (id.length > 1024 || id.trim() !== id || /[^\x20-\x7e]/.test(id)))
+      return { kind: 'checkHeader' }
+    return result
+  }
+  function audit(events, index = indexIds(events)) {
+    const counts = { unique: 0, empty: 0, ambiguous: 0, checkHeader: 0 }
+    const issues = []
+    events.forEach(({ id }, i) => {
+      const { kind } = checkpoint(index, id)
+      if (kind === 'next' || kind === 'finished') counts.unique++
+      else {
+        issues.push(i + 1)
+        if (kind === 'restart') counts.empty++
+        else counts[kind]++
+      }
+    })
+    return { counts, issues }
+  }
+  function summary(tape, reconnect = audit(tape.events)) {
     const counts = {}
     for (const e of tape.events) counts[e.kind] = (counts[e.kind] || 0) + 1
     return {
@@ -96,6 +136,7 @@ const Tape = (() => {
       comments: tape.comments,
       unknownFields: tape.unknown,
       trailingPartial: tape.tail,
+      reconnect: reconnect.counts,
       counts,
     }
   }
@@ -131,6 +172,9 @@ const Tape = (() => {
     )
     return lines.join('')
   }
-  return { parse, serialize, summary, sample }
+  function brokenSample() {
+    return 'data: A\n\nid: same\ndata: B\n\ndata: C\n\nid: fourth\ndata: D\n\nid: last\ndata: [DONE]\n\n'
+  }
+  return { parse, serialize, summary, sample, brokenSample, indexIds, resumeAt, checkpoint, audit }
 })()
 if (typeof module !== 'undefined') module.exports = Tape

@@ -15,6 +15,28 @@
     />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
+    <!-- social-preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="SSE Tape · Replay a broken event stream" />
+    <meta
+      property="og:description"
+      content="Replay saved server-sent events in a browser or a local Node server. Scrub through LLM streams and simulate dropped connections."
+    />
+    <meta property="og:url" content="https://anlan666.github.io/sse-tape/" />
+    <meta property="og:image" content="https://anlan666.github.io/sse-tape/social.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="A stream drops after event 10 and resumes at 11." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SSE Tape · Replay a broken event stream" />
+    <meta
+      name="twitter:description"
+      content="Replay saved server-sent events in a browser or a local Node server. Scrub through LLM streams and simulate dropped connections."
+    />
+    <meta name="twitter:image" content="https://anlan666.github.io/sse-tape/social.png" />
+    <meta name="twitter:image:alt" content="A stream drops after event 10 and resumes at 11." />
+    <!-- /social-preview -->
   </head>
   <body>
     <header>
@@ -40,7 +62,8 @@
           <p>Scrub through saved SSE events or simulate the moment a response drops.</p>
         </div>
         <div class="row">
-          <button id="example">Example</button><button id="open" class="primary">Open .sse</button>
+          <button id="broken">Broken IDs</button><button id="example">Example</button
+          ><button id="open" class="primary">Open .sse</button>
         </div>
       </div>
       <p id="notice" role="status" aria-live="polite"></p>
@@ -77,6 +100,16 @@
               <label>Drop after <input type="number" min="0" id="stop" value="0" step="1" /></label>
             </div>
           </div>
+        </section>
+        <section class="panel bar diagnostic">
+          <div class="reconnect">
+            <div class="row">
+              <strong>Last-Event-ID</strong>
+              <small id="reconnectStats"></small>
+            </div>
+            <div id="diagnosis"></div>
+          </div>
+          <button id="issue">Next risky event</button>
         </section>
         <div class="grid columns">
           <section class="panel stack">

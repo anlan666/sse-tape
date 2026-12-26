@@ -4,7 +4,7 @@ const http = require('node:http')
 const fs = require('node:fs')
 const { parseArgs } = require('node:util')
 const { setTimeout: wait } = require('node:timers/promises')
-const { parse, serialize, summary } = require('./docs/core')
+const { parse, serialize, summary, indexIds, resumeAt } = require('./docs/core')
 function int(x, min, max, name) {
   if (!/^\d+$/.test(x) || Number(x) < min || Number(x) > max)
     throw Error(`${name} must be an integer from ${min} to ${max}`)
@@ -13,10 +13,7 @@ function int(x, min, max, name) {
 function replay(tape, { interval = 150, dropAfter = 0, chunkBytes = 0 } = {}) {
   if (!tape.events.length) throw Error('No complete events. End each event with a blank line.')
   const paths = new Set(['/events', '/v1/chat/completions', '/v1/responses', '/v1/messages'])
-  const byId = new Map()
-  tape.events.forEach((e, i) => {
-    if (e.id) byId.set(e.id, byId.has(e.id) ? null : i)
-  })
+  const ids = indexIds(tape.events)
   const packets = tape.events.map((e) => Buffer.from(serialize(e)))
   return http.createServer(async (req, res) => {
     req.resume()
@@ -34,8 +31,8 @@ function replay(tape, { interval = 150, dropAfter = 0, chunkBytes = 0 } = {}) {
     if (!['GET', 'POST'].includes(req.method) || !paths.has(req.url.split('?')[0]))
       return fail(404, 'Use GET /events or a supported stream path')
     const last = req.headers['last-event-id']
-    if (last && byId.get(last) == null) return fail(409, 'Unknown or non-unique Last-Event-ID')
-    const start = last ? byId.get(last) + 1 : 0
+    const { start } = resumeAt(ids, last)
+    if (start === undefined) return fail(409, 'Unknown or non-unique Last-Event-ID')
     if (start >= packets.length) {
       res.writeHead(204)
       res.end()

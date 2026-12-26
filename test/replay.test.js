@@ -67,3 +67,60 @@ test('cross-origin requests are rejected', async (t) => {
   assert.equal((await fetch(url + '/unknown')).status, 404)
 })
 test('rejects empty streams', () => assert.throws(() => replay(parse('')), /complete/))
+
+test('the sample is byte-identical to the fixture and reports all risky checkpoints', () => {
+  const Tape = require('..')
+  assert.equal(
+    Tape.brokenSample(),
+    require('node:fs').readFileSync(
+      require('node:path').join(__dirname, '../examples/reconnect.sse'),
+      'utf8',
+    ),
+  )
+  const { events } = parse(Tape.brokenSample())
+  assert.deepEqual(Tape.audit(events), {
+    counts: { unique: 2, empty: 1, ambiguous: 2, checkHeader: 0 },
+    issues: [1, 2, 3],
+  })
+  assert.deepEqual(Tape.resumeAt(Tape.indexIds(events), 'never'), { kind: 'unknown' })
+})
+test('id reset, duplicate final event, and inherited values resolve in stream order', () => {
+  const { indexIds, checkpoint } = require('..')
+  const { events } = parse(
+    'id: a\ndata: one\n\nid:\ndata: two\n\nid: b\ndata: three\n\ndata: four\n\n',
+  )
+  const index = indexIds(events)
+  assert.deepEqual(
+    events.map((e) => checkpoint(index, e.id).kind),
+    ['next', 'restart', 'ambiguous', 'ambiguous'],
+  )
+})
+test('potentially lossy HTTP header values are not counted as safe', () => {
+  const { audit } = require('..')
+  const ids = ['中国', ' x', 'x ', 'a\tb', 'x'.repeat(1025), 'constructor', '__proto__']
+  assert.deepEqual(audit(ids.map((id) => ({ id }))).counts, {
+    unique: 2,
+    empty: 0,
+    ambiguous: 0,
+    checkHeader: 5,
+  })
+})
+test('the local server agrees with every portable checkpoint in the broken fixture', async (t) => {
+  const Tape = require('..')
+  const url = await local(t, {}, Tape.brokenSample())
+  const { events } = parse(Tape.brokenSample())
+  const index = Tape.indexIds(events)
+  for (const event of events) {
+    const { kind, start } = Tape.checkpoint(index, event.id)
+    const response = await fetch(url + '/events', {
+      headers: event.id ? { 'last-event-id': event.id } : {},
+    })
+    assert.equal(response.status, { ambiguous: 409, finished: 204, next: 200, restart: 200 }[kind])
+    const body = await response.text()
+    if (response.status === 200)
+      assert.deepEqual(
+        parse(body).events.map((e) => e.data),
+        events.slice(start).map((e) => e.data),
+      )
+  }
+})

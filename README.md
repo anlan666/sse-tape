@@ -24,6 +24,19 @@ curl -N -H 'Last-Event-ID: 10' http://127.0.0.1:8787/events
 
 The second request starts at ID 11. The sample ends at ID 20. An unknown or repeated ID returns 409 because there is no unambiguous offset. Resuming from the last event returns 204. Drop positions are absolute event numbers. Stop with Ctrl+C.
 
+## Why does my client replay half a message?
+
+Click **Broken IDs** or open the [five-event recording](examples/reconnect.sse). Step through events with **Next risky event**. The inspector predicts what this project's local server will do if your client reconnects at the selected event.
+
+| Event | Effective ID | Result |
+| --- | --- | --- |
+| 1 | empty | A new connection starts at event 1 |
+| 2 and 3 | same | 409 because event 3 inherited event 2’s ID |
+| 4 | fourth | 200 from event 5 |
+| 5 | last | 204 at end of stream |
+
+The browser's **Resume** button always advances in memory. Use the CLI to see how a real client handles a duplicate or missing ID. The counts export groups events by reconnect behavior and omits ID values. Test non-ASCII, padded or very long IDs with your actual HTTP client. The inspector flags them for review. Other servers may implement their own policy.
+
 ## Inspect without a server
 
 Open `docs/index.html` from the [source ZIP](https://github.com/anlan666/sse-tape/archive/refs/heads/main.zip) or try the online demo. Drag in a UTF-8 SSE response body or paste it into Recording. Include a blank line after the final event. Click **Apply text**, then step, scrub or play. Set **Drop after** to 10 and try **Resume**. The UI simulates continuation at the next event in memory. The CLI tests a real socket.
@@ -53,3 +66,9 @@ node --test
 ```
 
 Open `sse-tape.html` in a modern desktop browser. Each script, the stylesheet, the icon and the MIT license are included. The builder reads the checked-in files only. It has no access to a browser session. Documentation links still need a network connection.
+
+<!-- related -->
+
+## Related tools
+
+Use [MCP SchemaDiff](https://github.com/anlan666/mcp-schemadiff) to compare the schemas exposed by two server versions. [Browse all ten demos](https://anlan666.github.io/anlan3422/).
