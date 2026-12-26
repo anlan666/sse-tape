@@ -40,3 +40,16 @@ node --test
 - **Data.** Browser fixtures are limited to 16 MiB, CLI files to 32 MiB. The CLI serves the original event data to local clients. Use synthetic fixtures, keep it on loopback, and never submit a real chat trace to an issue. Exported counts omit data, IDs and event names.
 
 Found another delta shape? Include a minimal made-up event and a test showing the expected text or event kind.
+
+<!-- portable -->
+
+## Carry a single HTML file
+
+Open the demo in [English](https://anlan666.github.io/sse-tape/?lang=en) or [简体中文](https://anlan666.github.io/sse-tape/?lang=zh). Switch languages from the header. With Node.js 20+ you can also turn a reviewed checkout into one self-contained file. Keep it on a USB drive or use it on a machine without internet access.
+
+```sh
+node scripts/standalone.js > sse-tape.html
+node --test
+```
+
+Open `sse-tape.html` in a modern desktop browser. Each script, the stylesheet, the icon and the MIT license are included. The builder reads the checked-in files only. It has no access to a browser session. Documentation links still need a network connection.

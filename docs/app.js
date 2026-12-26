@@ -2,7 +2,7 @@
 const $ = (selector, root = document) => root.querySelector(selector)
 function notice(message = '', bad = false) {
   const banner = $('#notice')
-  banner.textContent = message
+  banner.textContent = say(message)
   banner.classList.toggle('bad', bad)
 }
 function save(name, data, mime = 'application/json') {
@@ -59,7 +59,8 @@ async function readText(file, maxMiB = 32) {
 }
 
 const { parse, summary, sample } = Tape
-let tape,
+let origin,
+  tape,
   pos = 0,
   clock = null,
   output = '',
@@ -67,12 +68,13 @@ let tape,
 function pause() {
   clearTimeout(clock)
   clock = null
-  $('#play').textContent = 'Play'
+  $('#play').textContent = say('Play')
 }
-function apply(text, label, start = 0) {
+function apply(text, label, start = 0, kind = 'file') {
   pause()
   tape = parse(text)
   $('#input').value = text
+  origin = kind
   $('#source').textContent = label
   const n = tape.events.length
   $('#pos').max = $('#stop').max = n
@@ -83,9 +85,7 @@ function apply(text, label, start = 0) {
     (_, i) => `<i class="${tape.events[Math.floor((i * n) / count)].kind}"></i>`,
   ).join('')
   $('#play').disabled = $('#summary').disabled = $('#pos').disabled = !n
-  const s = summary(tape)
-  $('#stats').textContent =
-    `${s.comments} comments · ${s.unknownFields} unknown fields · ${s.counts.invalid || 0} non-JSON candidates`
+  updateStats()
   notice(
     !n
       ? 'No complete events. End each data block with a blank line.'
@@ -112,26 +112,35 @@ function paint() {
   $('#output').textContent =
     output.length > 10000
       ? '…' + output.slice(-10000)
-      : output || 'Press Play or drag the playhead.'
+      : output || say('Press Play or drag the playhead.')
   $('#output').scrollTop = $('#output').scrollHeight
-  $('#cursor').textContent = `${pos} / ${n} events`
+  $('#cursor').textContent = say(`${pos} / ${n} events`, `第 ${pos} / ${n} 条事件`)
   $('#pos').value = pos
   $('#back').disabled = !pos
   $('#next').disabled = pos >= n
   $('#status').textContent = dropped
-    ? 'DISCONNECTED'
+    ? say('DISCONNECTED')
     : clock
-      ? 'PLAYING'
+      ? say('PLAYING')
       : !pos
-        ? 'READY'
+        ? say('READY')
         : pos === n
-          ? 'AT END'
-          : 'PAUSED'
-  $('#play').textContent = clock ? 'Pause' : dropped ? 'Resume' : pos === n && n ? 'Replay' : 'Play'
+          ? say('AT END')
+          : say('PAUSED')
+  $('#play').textContent = clock
+    ? say('Pause')
+    : dropped
+      ? say('Resume')
+      : pos === n && n
+        ? say('Replay')
+        : say('Play')
   $('#kind').textContent = e?.kind || '—'
   $('#detail').textContent = e
-    ? `Line ${e.line} · ${e.event} · id ${e.id || 'unset'} · retry ${e.retry === null ? 'unset' : e.retry + ' ms'}`
-    : 'No selected event'
+    ? say(
+        `Line ${e.line} · ${e.event} · id ${e.id || 'unset'} · retry ${e.retry === null ? 'unset' : e.retry + ' ms'}`,
+        `第 ${e.line} 行 · ${e.event} · id ${e.id || '未设置'} · 重试 ${e.retry === null ? '未设置' : e.retry + ' ms'}`,
+      )
+    : say('No selected event')
   let raw = e?.data || ''
   if (raw.length > 50000) raw = raw.slice(0, 50000) + '…'
   else
@@ -178,7 +187,7 @@ $('#stop').onchange = () => {
   seek(0)
 }
 $('#speed').onchange = paint
-$('#parse').onclick = () => apply($('#input').value, 'Pasted recording')
+$('#parse').onclick = () => apply($('#input').value, 'Pasted recording', 0, 'paste')
 $('#input').oninput = () => {
   pause()
   paint()
@@ -188,5 +197,21 @@ $('#summary').onclick = () => save('sse-counts.json', JSON.stringify(summary(tap
 const load = async (f) => apply(await readText(f, 16), f.name)
 pick('#open', '.sse,.txt,.log', load)
 drop('main', load)
-$('#example').onclick = () => apply(sample(), 'Synthetic stream', 10)
+$('#example').onclick = () => apply(sample(), 'Synthetic stream', 10, 'demo')
 $('#example').click()
+
+function updateStats() {
+  const s = summary(tape)
+  $('#stats').textContent = say(
+    `${s.comments} comments · ${s.unknownFields} unknown fields · ${s.counts.invalid || 0} non-JSON candidates`,
+    `注释 ${s.comments} 条 · 未知字段 ${s.unknownFields} 个 · 疑似无效 JSON ${s.counts.invalid || 0} 条`,
+  )
+
+  if (origin !== 'file')
+    $('#source').textContent = say(origin === 'demo' ? 'Synthetic stream' : 'Pasted recording')
+}
+
+LocaleUI.onChange(() => {
+  updateStats()
+  paint()
+})
